@@ -3,7 +3,7 @@ const POOLS=[["It’s time to lock in bro!"],["One down. The light at the end of
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let tasks=[];try{tasks=JSON.parse(localStorage.getItem('lockin.v1')||'[]')}catch(e){}
-let lastMsg='';
+let lastMsg='',filter='all',shown=5;
 const save=()=>{try{localStorage.setItem('lockin.v1',JSON.stringify(tasks))}catch(e){}};
 const dkey=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const todayCount=()=>tasks.filter(t=>t.doneAt&&dkey(t.doneAt)===dkey(Date.now())).length;
@@ -11,9 +11,13 @@ const dueDate=t=>t.date?new Date(t.date+'T'+(t.time||'23:59')):null;
 function pickMsg(){const n=todayCount();const p=POOLS[n===0?0:n===1?1:n<=3?2:3];return p[Math.floor(Math.random()*p.length)]}
 function fmt(t){const d=dueDate(t);if(!d)return'no due date';return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+(t.time?', '+t.time:'')}
 function render(){
- const open=tasks.filter(t=>!t.doneAt).sort((a,b)=>(dueDate(a)||1e15)-(dueDate(b)||1e15));
- $('#todo').innerHTML=open.length?open.map(t=>{const ty=TYPES[t.type]||TYPES.personal,d=dueDate(t),late=d&&d<new Date();
+ const open=tasks.filter(t=>!t.doneAt&&(filter==='all'||t.type===filter)).sort((a,b)=>(dueDate(a)||1e15)-(dueDate(b)||1e15));
+ $('#todo').innerHTML=open.length?open.slice(0,shown).map(t=>{const ty=TYPES[t.type]||TYPES.personal,d=dueDate(t),late=d&&d<new Date();
   return `<div class="task" style="--c:${ty[1]}"><div><div class="nm">${esc(t.name)}</div><div class="meta ${late?'late':''}"><span class="due">${late?'overdue · ':''}${fmt(t)}</span><span class="chip"><i class="dot"></i>${ty[0]}</span></div></div><div class="acts"><button class="ok" data-a="done" data-id="${t.id}">done</button><button data-a="edit" data-id="${t.id}">edit</button><button class="danger" data-a="del" data-id="${t.id}">✕</button></div></div>`}).join(''):'<div class="empty">Nothing due. Suspiciously free…</div>';
+ const m=$('#more'),rem=open.length-shown;
+ if(rem>0){m.style.display='block';m.textContent=`▾ show ${Math.min(5,rem)} more (${rem} left)`;m.dataset.m='more'}
+ else if(open.length>5){m.style.display='block';m.textContent='▴ show less';m.dataset.m='less'}
+ else m.style.display='none';
  const dn=tasks.filter(t=>t.doneAt).sort((a,b)=>b.doneAt-a.doneAt);
  $('#done').innerHTML=dn.length?dn.slice(0,12).map(t=>`<div class="done-row" data-a="undo" data-id="${t.id}" title="click to restore"><span>✓</span><span class="n">${esc(t.name)}</span></div>`).join(''):'<div class="empty">Nothing yet.</div>';
  $('#tc').textContent=todayCount();if(!lastMsg||todayCount()===0)lastMsg=pickMsg();$('#msg').textContent=lastMsg;
@@ -82,4 +86,10 @@ $('#go').onclick=()=>{if(iv){clearInterval(iv);iv=null;$('#go').textContent='res
  if(left<=0||left===total)total=left=Math.max(1,+$('#mins').value||25)*60;
  $('#go').textContent='pause';iv=setInterval(()=>{left--;tick();if(left<=0){clearInterval(iv);iv=null;$('#go').textContent='start';$('#tm').textContent='Time’s up. Nice focus!';left=total}},1000)};
 $('#rst').onclick=()=>{clearInterval(iv);iv=null;$('#go').textContent='start';total=left=Math.max(1,+$('#mins').value||25)*60;tick()};
-tick();render();
+$('#more').onclick=()=>{shown=$('#more').dataset.m==='more'?shown+5:5;render()};
+// filter dropdown
+function filt(){const s=$('#flt'),ty=TYPES[filter];
+ s.innerHTML=`<i class="dot" style="--c:${ty?ty[1]:'var(--sub)'}"></i><span>${ty?ty[0]:'All types'}</span><span style="margin-left:auto;color:var(--sub)">▾</span><div class="opts"><div data-k="all" style="--c:var(--sub)"><i class="dot"></i>All types</div>${Object.entries(TYPES).map(([k,v])=>`<div data-k="${k}" style="--c:${v[1]}"><i class="dot"></i>${v[0]}</div>`).join('')}</div>`}
+$('#flt').onclick=e=>{const o=e.target.closest('[data-k]');if(o){filter=o.dataset.k;shown=5;filt();$('#flt').classList.remove('open');render();return}$('#flt').classList.toggle('open')};
+document.addEventListener('click',e=>{if(!e.target.closest('#flt'))$('#flt').classList.remove('open')});
+tick();filt();render();

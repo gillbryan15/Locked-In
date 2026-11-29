@@ -31,14 +31,19 @@ input::-webkit-calendar-picker-indicator{filter:invert(.7)}
 .chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--c);color:var(--c);border-radius:20px;padding:0 8px;font-size:11px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c)}
 .acts{display:flex;gap:4px;flex-shrink:0}.acts button{padding:4px 8px;font-size:12px;background:transparent;color:var(--sub)}
+.acts .danger{color:var(--err)}.acts .danger:hover{background:var(--err);color:#fff}
 .acts .ok{color:var(--ok)}.acts .ok:hover{background:var(--ok);color:var(--bg)}.acts button:hover{background:var(--text);color:var(--bg)}
 .add{margin-top:6px;width:100%}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.card-head h2{margin:0}
+.sel.sm{width:auto;min-width:160px;padding:5px 10px;font-size:12px}.sel.sm .opts{left:auto;right:0;min-width:100%;white-space:nowrap}
+.more{width:100%;background:var(--panel);color:var(--sub);padding:10px;border-radius:20px;display:none}.more:hover{background:var(--text);color:var(--bg)}
 .bar{height:8px;background:var(--bg);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .5s}
 .msg{margin:16px 0 4px;font-size:17px;color:var(--main);font-weight:500}
 .big{font-size:32px;font-weight:700}
 .heat{display:flex;gap:3px}.heat div{display:flex;flex-direction:column;gap:3px}
 .heat b{width:14px;height:14px;border-radius:3px;background:var(--bg)}
-.heat .l1{background:#2b4a2f}.heat .l2{background:#3f7a45}.heat .l3{background:#52a95b}.heat .l4{background:#7ee787}
+.legend{display:flex;gap:4px;align-items:center;justify-content:flex-end;margin-top:12px;font-size:11px;color:var(--sub)}.legend b{width:14px;height:14px;border-radius:3px;background:var(--bg)}.legend span{margin:0 4px}
+b.l1{background:#2b4a2f}b.l2{background:#3f7a45}b.l3{background:#52a95b}b.l4{background:#7ee787}
 .heat .fut{opacity:.3}.months{display:flex;gap:3px;font-size:10px;color:var(--sub);height:16px}.months span{width:14px;overflow:visible;white-space:nowrap}
 .scroll{overflow-x:auto;padding-bottom:4px}
 .ov{position:fixed;inset:0;background:rgba(20,21,22,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
