@@ -1,0 +1,85 @@
+const TYPES={assignment:['Assignment','#7aa2f7'],self:['Self-development','#98c379'],fitness:['Fitness','#e06c75'],study:['Study','#e2b714'],personal:['Personal','#c678dd']};
+const POOLS=[["It’s time to lock in bro!"],["One down. The light at the end of the tunnel is getting brighter bro…","Good start. Don’t stop now."],["You are a beast!!!","Dude is in flow state!","Keep stacking wins."],["Absolutely unstoppable. 🔥","Who is this guy?! Locked in!","The tunnel is basically all light now."]];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tasks=[];try{tasks=JSON.parse(localStorage.getItem('lockin.v1')||'[]')}catch(e){}
+let lastMsg='';
+const save=()=>{try{localStorage.setItem('lockin.v1',JSON.stringify(tasks))}catch(e){}};
+const dkey=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const todayCount=()=>tasks.filter(t=>t.doneAt&&dkey(t.doneAt)===dkey(Date.now())).length;
+const dueDate=t=>t.date?new Date(t.date+'T'+(t.time||'23:59')):null;
+function pickMsg(){const n=todayCount();const p=POOLS[n===0?0:n===1?1:n<=3?2:3];return p[Math.floor(Math.random()*p.length)]}
+function fmt(t){const d=dueDate(t);if(!d)return'no due date';return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+(t.time?', '+t.time:'')}
+function render(){
+ const open=tasks.filter(t=>!t.doneAt).sort((a,b)=>(dueDate(a)||1e15)-(dueDate(b)||1e15));
+ $('#todo').innerHTML=open.length?open.map(t=>{const ty=TYPES[t.type]||TYPES.personal,d=dueDate(t),late=d&&d<new Date();
+  return `<div class="task" style="--c:${ty[1]}"><div><div class="nm">${esc(t.name)}</div><div class="meta ${late?'late':''}"><span class="due">${late?'overdue · ':''}${fmt(t)}</span><span class="chip"><i class="dot"></i>${ty[0]}</span></div></div><div class="acts"><button class="ok" data-a="done" data-id="${t.id}">done</button><button data-a="edit" data-id="${t.id}">edit</button><button class="danger" data-a="del" data-id="${t.id}">✕</button></div></div>`}).join(''):'<div class="empty">Nothing due. Suspiciously free…</div>';
+ const dn=tasks.filter(t=>t.doneAt).sort((a,b)=>b.doneAt-a.doneAt);
+ $('#done').innerHTML=dn.length?dn.slice(0,12).map(t=>`<div class="done-row" data-a="undo" data-id="${t.id}" title="click to restore"><span>✓</span><span class="n">${esc(t.name)}</span></div>`).join(''):'<div class="empty">Nothing yet.</div>';
+ $('#tc').textContent=todayCount();if(!lastMsg||todayCount()===0)lastMsg=pickMsg();$('#msg').textContent=lastMsg;
+ const pct=tasks.length?Math.round(dn.length/tasks.length*100):0;$('#pb').style.width=pct+'%';$('#pt').textContent=`${dn.length} of ${tasks.length} total tasks done (${pct}%)`;
+ heat();
+}
+function heat(){
+ const c={};tasks.forEach(t=>{if(t.doneAt){const k=dkey(t.doneAt);c[k]=(c[k]||0)+1}});
+ const now=new Date();now.setHours(0,0,0,0);const start=new Date(now);start.setDate(start.getDate()-start.getDay()-16*7);
+ let h='',mo='',pm=-1;
+ for(let w=0;w<17;w++){let col='';const first=new Date(start);first.setDate(first.getDate()+w*7);const m=first.getMonth();mo+=`<span>${m!==pm?first.toLocaleDateString('en',{month:'short'}):''}</span>`;pm=m;
+  for(let d=0;d<7;d++){const x=new Date(start);x.setDate(x.getDate()+w*7+d);const n=c[dkey(x)]||0;const l=n?Math.min(4,n):0;col+=`<b class="${l?'l'+l:''} ${x>now?'fut':''}" title="${dkey(x)}: ${n}"></b>`}
+  h+=`<div>${col}</div>`}
+ $('#heat').innerHTML=h;$('#mo').innerHTML=mo;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const t=tasks.find(x=>x.id===b.dataset.id),a=b.dataset.a;
+ if(a==='done'){t.doneAt=Date.now();lastMsg='';save();render();lastMsg=pickMsg();$('#msg').textContent=lastMsg}
+ else if(a==='undo'){delete t.doneAt;save();render()}
+ else if(a==='del'){tasks=tasks.filter(x=>x!==t);save();render()}
+ else if(a==='edit')form(t);
+});
+let curType='assignment';
+function form(t){
+ curType=t?t.type:'assignment';
+ $('#modal').innerHTML=`<h3>${t?'Edit task':'Add task'}</h3><label>Task name</label><input id="fn" value="${t?esc(t.name):''}" placeholder="e.g. Workout">
+ <div class="two"><div><label>Due date</label><input type="date" id="fd" value="${t?t.date||'':dkey(Date.now())}"></div><div><label>Time</label><input type="time" id="ft" value="${t?t.time||'':'16:00'}"></div></div>
+ <label>Type</label><div class="sel" id="fs"></div><div class="foot"><button id="cx">cancel</button><button class="pri" id="sv">save</button></div>`;
+ sel();$('#ov').classList.add('show');$('#fn').focus();
+ $('#cx').onclick=close;
+ $('#sv').onclick=()=>{const name=$('#fn').value.trim();if(!name){$('#fn').style.borderColor='var(--err)';return}
+  const o={name,date:$('#fd').value,time:$('#ft').value,type:curType};
+  if(t)Object.assign(t,o);else tasks.push({id:'t'+Date.now()+Math.random().toString(36).slice(2,6),...o});
+  save();close();render()};
+}
+function sel(){const s=$('#fs'),ty=TYPES[curType];
+ s.style.setProperty('--c',ty[1]);s.innerHTML=`<i class="dot"></i><span>${ty[0]}</span><span style="margin-left:auto;color:var(--sub)">▾</span><div class="opts">${Object.entries(TYPES).map(([k,v])=>`<div data-k="${k}" style="--c:${v[1]}"><i class="dot"></i>${v[0]}</div>`).join('')}</div>`;
+ s.onclick=e=>{const o=e.target.closest('[data-k]');if(o){curType=o.dataset.k;sel();return}s.classList.toggle('open')}}
+function close(){$('#ov').classList.remove('show')}
+$('#ov').addEventListener('mousedown',e=>{if(e.target===$('#ov'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('#add').onclick=()=>form();
+// ICS import
+function unesc(s){return s.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1')}
+function pdate(v){const m=v.match(/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?)?(Z)?/);if(!m)return null;
+ const[,y,mo,d,h,mi,,z]=m;let dt=h===undefined?new Date(+y,mo-1,+d,23,59):z?new Date(Date.UTC(+y,mo-1,+d,+h,+mi)):new Date(+y,mo-1,+d,+h,+mi);return dt}
+function parseICS(txt){txt=txt.replace(/\r?\n[ \t]/g,'');const out=[];
+ txt.split('BEGIN:VEVENT').slice(1).forEach(b=>{b=b.split('END:VEVENT')[0];
+  const g=k=>{const m=b.match(new RegExp('^'+k+'[^:\\r\\n]*:(.*)$','m'));return m?m[1].replace(/\r/g,'').trim():''};
+  const d=pdate(g('DUE')||g('DTSTART')||g('DTEND'));let name=unesc(g('SUMMARY')).replace(/\s+is due$/i,'');if(!name)return;
+  out.push({uid:g('UID')||name,name,date:d?dkey(d):'',time:d?String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'):''})});return out}
+$('#imp').onclick=()=>{
+ $('#modal').innerHTML=`<h3>Import from iTel</h3><p class="hint">Open your iTel calendar export link in your browser, save the .ics file, then upload it here or paste its contents. Existing tasks are updated, not duplicated, and your completed ones stay completed.</p>
+ <label>Upload .ics file</label><input type="file" id="if" accept=".ics,text/calendar"><label>…or paste contents</label><textarea id="it" placeholder="BEGIN:VCALENDAR…"></textarea><div class="foot"><button id="cx">cancel</button><button class="pri" id="sv">import</button></div>`;
+ $('#ov').classList.add('show');$('#cx').onclick=close;
+ $('#if').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>$('#it').value=t)};
+ $('#sv').onclick=()=>{const ev=parseICS($('#it').value);if(!ev.length){$('#it').style.borderColor='var(--err)';return}
+  let add=0,upd=0;ev.forEach(e=>{const ex=tasks.find(t=>t.uid===e.uid);if(ex){Object.assign(ex,{name:e.name,date:e.date,time:e.time});upd++}else{tasks.push({id:'t'+Date.now()+Math.random().toString(36).slice(2,6),uid:e.uid,name:e.name,date:e.date,time:e.time,type:'assignment'});add++}});
+  save();close();render();lastMsg=`Imported ${add} new${upd?`, updated ${upd}`:''}. Let’s clear them.`;$('#msg').textContent=lastMsg}};
+// timer
+let iv=null,total=1500,left=1500;
+const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function tick(){const f=1-left/total;$('#hand').setAttribute('transform',`rotate(${f*360} 50 50)`);$('#ring').style.strokeDashoffset=289*f;$('#tm').textContent=mmss(left)}
+$('#mins').oninput=()=>{if(!iv){total=left=Math.max(1,Math.min(180,+$('#mins').value||25))*60;tick()}};
+$('#go').onclick=()=>{if(iv){clearInterval(iv);iv=null;$('#go').textContent='resume';return}
+ if(left<=0||left===total)total=left=Math.max(1,+$('#mins').value||25)*60;
+ $('#go').textContent='pause';iv=setInterval(()=>{left--;tick();if(left<=0){clearInterval(iv);iv=null;$('#go').textContent='start';$('#tm').textContent='Time’s up. Nice focus!';left=total}},1000)};
+$('#rst').onclick=()=>{clearInterval(iv);iv=null;$('#go').textContent='start';total=left=Math.max(1,+$('#mins').value||25)*60;tick()};
+tick();render();
