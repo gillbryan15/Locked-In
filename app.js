@@ -35,7 +35,7 @@ function heat(){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const t=tasks.find(x=>x.id===b.dataset.id),a=b.dataset.a;
- if(a==='done'){t.doneAt=Date.now();lastMsg='';save();render();lastMsg=pickMsg();$('#msg').textContent=lastMsg}
+ if(a==='done'){wink();t.doneAt=Date.now();lastMsg='';save();render();lastMsg=pickMsg();$('#msg').textContent=lastMsg}
  else if(a==='undo'){delete t.doneAt;save();render()}
  else if(a==='del'){tasks=tasks.filter(x=>x!==t);save();render()}
  else if(a==='edit')form(t);
@@ -60,6 +60,7 @@ function close(){$('#ov').classList.remove('show')}
 $('#ov').addEventListener('mousedown',e=>{if(e.target===$('#ov'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 $('#add').onclick=()=>form();
+function wink(){const l=$('#logo');l.classList.remove('wink');void l.getBoundingClientRect();l.classList.add('wink')}
 // ICS import
 function unesc(s){return s.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1')}
 function cleanCourse(s){return unesc(s).replace(/&amp;/g,'&').replace(/&\s*(?=\d)/,'& ').replace(/\s*\[[^\]]*\]\s*$/,'').trim()}

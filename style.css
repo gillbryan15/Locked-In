@@ -4,7 +4,13 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Roboto Mono",ui-monospace,Menlo,Consolas,monospace}
 .wrap{max-width:1200px;margin:0 auto;padding:24px 20px}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
-.logo{display:flex;align-items:center;gap:12px;color:var(--main);font-size:24px;font-weight:700;line-height:1.2}.logo img{width:54px;height:36px}.logo small{display:block;color:var(--sub);font-size:11px;font-weight:400}
+.logo{display:flex;align-items:center;gap:12px;color:var(--main);font-size:24px;font-weight:700;line-height:1.2}.logo svg{width:54px;height:36px;overflow:visible;transform-origin:center}
+.lr{transform-origin:49px 27px}
+#logo.wink{animation:tilt .8s ease}
+#logo.wink .lr{animation:wink .8s ease}
+@keyframes wink{0%,100%{transform:scaleY(1)}25%,65%{transform:scaleY(.08)}}
+@keyframes tilt{0%,100%{transform:rotate(0) scale(1)}25%,65%{transform:rotate(-8deg) scale(1.12)}}
+@media(prefers-reduced-motion:reduce){#logo.wink,#logo.wink .lr{animation:none}}.logo small{display:block;color:var(--sub);font-size:11px;font-weight:400}
 button{font:inherit;color:var(--text);background:var(--panel);border:0;border-radius:6px;padding:8px 14px;cursor:pointer;transition:.15s}
 button:hover{background:var(--text);color:var(--bg)}
 button.pri{background:var(--main);color:var(--bg);font-weight:700}button.pri:hover{background:var(--text)}
