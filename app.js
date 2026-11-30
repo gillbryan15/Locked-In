@@ -79,14 +79,17 @@ $('#imp').onclick=()=>{
  $('#sv').onclick=()=>{let ev=parseICS($('#it').value);if($('#isk').checked)ev=ev.filter(e=>!e.opens);if(!ev.length){$('#it').style.borderColor='var(--err)';return}
   let add=0,upd=0;ev.forEach(e=>{const ex=tasks.find(t=>t.uid===e.uid);if(ex){Object.assign(ex,{name:e.name,date:e.date,time:e.time,course:e.course||ex.course||''});upd++}else{tasks.push({id:'t'+Date.now()+Math.random().toString(36).slice(2,6),uid:e.uid,name:e.name,course:e.course,date:e.date,time:e.time,type:'assignment'});add++}});
   save();close();render();lastMsg=`Imported ${add} new${upd?`, updated ${upd}`:''}. Let’s clear them.`;$('#msg').textContent=lastMsg}};
+// timer sound: three rising notes, made with the Web Audio API (no audio file needed)
+let ac=null;
+function beep(){if(!ac)return;[659,784,988].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;o.type='sine';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.start(t);o.stop(t+.5)})}
 // timer
 let iv=null,total=1500,left=1500;
 const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 function tick(){const f=1-left/total;$('#hand').setAttribute('transform',`rotate(${f*360} 50 50)`);$('#ring').style.strokeDashoffset=289*f;$('#tm').textContent=mmss(left)}
 $('#mins').oninput=()=>{if(!iv){total=left=Math.max(1,Math.min(180,+$('#mins').value||25))*60;tick()}};
-$('#go').onclick=()=>{if(iv){clearInterval(iv);iv=null;$('#go').textContent='resume';return}
+$('#go').onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}if(iv){clearInterval(iv);iv=null;$('#go').textContent='resume';return}
  if(left<=0||left===total)total=left=Math.max(1,+$('#mins').value||25)*60;
- $('#go').textContent='pause';iv=setInterval(()=>{left--;tick();if(left<=0){clearInterval(iv);iv=null;$('#go').textContent='start';$('#tm').textContent='Time’s up. Nice focus!';left=total}},1000)};
+ $('#go').textContent='pause';iv=setInterval(()=>{left--;tick();if(left<=0){clearInterval(iv);iv=null;$('#go').textContent='start';$('#tm').textContent='Time’s up. Nice focus!';beep();left=total}},1000)};
 $('#rst').onclick=()=>{clearInterval(iv);iv=null;$('#go').textContent='start';total=left=Math.max(1,+$('#mins').value||25)*60;tick()};
 $('#more').onclick=()=>{shown=$('#more').dataset.m==='more'?shown+5:5;render()};
 // filter dropdown
