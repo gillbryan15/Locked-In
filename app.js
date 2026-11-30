@@ -13,7 +13,7 @@ function fmt(t){const d=dueDate(t);if(!d)return'no due date';return d.toLocaleDa
 function render(){
  const open=tasks.filter(t=>!t.doneAt&&(filter==='all'||t.type===filter)).sort((a,b)=>(dueDate(a)||1e15)-(dueDate(b)||1e15));
  $('#todo').innerHTML=open.length?open.slice(0,shown).map(t=>{const ty=TYPES[t.type]||TYPES.personal,d=dueDate(t),late=d&&d<new Date();
-  return `<div class="task" style="--c:${ty[1]}"><div><div class="nm">${esc(t.name)}</div>${t.course?`<div class="crs">${esc(t.course)}</div>`:''}<div class="meta ${late?'late':''}"><span class="due">${late?'overdue · ':''}${fmt(t)}</span><span class="chip"><i class="dot"></i>${ty[0]}</span></div></div><div class="acts"><button class="ok" data-a="done" data-id="${t.id}">done</button><button data-a="edit" data-id="${t.id}">edit</button><button class="danger" data-a="del" data-id="${t.id}">✕</button></div></div>`}).join(''):'<div class="empty">Nothing due. Suspiciously free…</div>';
+  return `<div class="task" style="--c:${ty[1]}"><div><div class="nm">${esc(t.name)}</div>${t.course?`<div class="crs">${esc(courseLabel(t.course))}</div>`:''}<div class="meta ${late?'late':''}"><span class="due">${late?'overdue · ':''}${fmt(t)}</span><span class="chip"><i class="dot"></i>${ty[0]}</span></div></div><div class="acts"><button class="ok" data-a="done" data-id="${t.id}">done</button><button data-a="edit" data-id="${t.id}">edit</button><button class="danger" data-a="del" data-id="${t.id}">✕</button></div></div>`}).join(''):'<div class="empty">Nothing due. Suspiciously free…</div>';
  const m=$('#more'),rem=open.length-shown;
  if(rem>0){m.style.display='block';m.textContent=`▾ show ${Math.min(5,rem)} more (${rem} left)`;m.dataset.m='more'}
  else if(open.length>5){m.style.display='block';m.textContent='▴ show less';m.dataset.m='less'}
@@ -63,6 +63,7 @@ $('#add').onclick=()=>form();
 // ICS import
 function unesc(s){return s.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1')}
 function cleanCourse(s){return unesc(s).replace(/&amp;/g,'&').replace(/&\s*(?=\d)/,'& ').replace(/\s*\[[^\]]*\]\s*$/,'').trim()}
+function courseLabel(c){const m=String(c||'').match(/^([A-Z]{2}\d{5})/),n=m&&COURSES[m[1]];return n?m[1]+' · '+n:c}
 function pdate(v){const m=v.match(/(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?)?(Z)?/);if(!m)return null;
  const[,y,mo,d,h,mi,,z]=m;let dt=h===undefined?new Date(+y,mo-1,+d,23,59):z?new Date(Date.UTC(+y,mo-1,+d,+h,+mi)):new Date(+y,mo-1,+d,+h,+mi);return dt}
 function parseICS(txt){txt=txt.replace(/\r?\n[ \t]/g,'');const out=[];
