@@ -13,7 +13,7 @@ function fmt(t){const d=dueDate(t);if(!d)return'no due date';return d.toLocaleDa
 function render(){
  const open=tasks.filter(t=>!t.doneAt&&(filter==='all'||t.type===filter)).sort((a,b)=>(dueDate(a)||1e15)-(dueDate(b)||1e15));
  $('#todo').innerHTML=open.length?open.slice(0,shown).map(t=>{const ty=TYPES[t.type]||TYPES.personal,d=dueDate(t),late=d&&d<new Date();
-  return `<div class="task" style="--c:${ty[1]}"><div><div class="nm">${esc(t.name)}</div>${t.course?`<div class="crs">${esc(courseLabel(t.course))}</div>`:''}<div class="meta ${late?'late':''}"><span class="due">${late?'overdue · ':''}${fmt(t)}</span><span class="chip"><i class="dot"></i>${ty[0]}</span></div></div><div class="acts"><button class="ok" data-a="done" data-id="${t.id}">done</button><button data-a="edit" data-id="${t.id}">edit</button><button class="danger" data-a="del" data-id="${t.id}">✕</button></div></div>`}).join(''):'<div class="empty">Nothing due. Suspiciously free…</div>';
+  return `<div class="task" style="--c:${ty[1]}"><div><div class="nm">${esc(t.name)}</div>${t.course?`<div class="crs">${esc(courseLabel(t.course))}</div>`:''}<div class="meta ${late?'late':''}"><span class="due">${late?'overdue · ':''}${fmt(t)}</span><span class="chip"><i class="dot"></i>${ty[0]}</span></div></div><div class="acts"><button class="ok" data-a="done" data-id="${t.id}">done</button><button data-a="edit" data-id="${t.id}">edit</button><button class="danger" data-a="del" data-id="${t.id}">✕</button></div></div>`}).join(''):'<div class="empty">'+(tasks.length?'Nothing due. Suspiciously free…':'Welcome! Click “try sample data” above to see how Lock In works, or import your iTel calendar export.')+'</div>';
  const m=$('#more'),rem=open.length-shown;
  if(rem>0){m.style.display='block';m.textContent=`▾ show ${Math.min(5,rem)} more (${rem} left)`;m.dataset.m='more'}
  else if(open.length>5){m.style.display='block';m.textContent='▴ show less';m.dataset.m='less'}
@@ -80,6 +80,37 @@ $('#imp').onclick=()=>{
  $('#sv').onclick=()=>{let ev=parseICS($('#it').value);if($('#isk').checked)ev=ev.filter(e=>!e.opens);if(!ev.length){$('#it').style.borderColor='var(--err)';return}
   let add=0,upd=0;ev.forEach(e=>{const ex=tasks.find(t=>t.uid===e.uid);if(ex){Object.assign(ex,{name:e.name,date:e.date,time:e.time,course:e.course||ex.course||''});upd++}else{tasks.push({id:'t'+Date.now()+Math.random().toString(36).slice(2,6),uid:e.uid,name:e.name,course:e.course,date:e.date,time:e.time,type:'assignment'});add++}});
   save();close();render();lastMsg=`Imported ${add} new${upd?`, updated ${upd}`:''}. Let’s clear them.`;$('#msg').textContent=lastMsg}};
+// sample data (fictional; dates are relative to today so it never goes stale)
+// [name, course code, type, due in N days, time, completed N days ago or null]
+const SAMPLE=[
+ ['Lab Reflection Form','KK34502','assignment',-1,'23:59',null],
+ ['Workout','','fitness',0,'18:00',null],
+ ['Read 30 pages of a book','','self',1,'21:00',null],
+ ['Business Model Canvas','KT34302','assignment',2,'23:59',null],
+ ['Quiz 2 Revision','KK34302','study',3,'10:00',null],
+ ['Cloud Lab 3 Report','KK34702','assignment',4,'17:00',null],
+ ['Short Essay Draft','GB30403','assignment',5,'23:59',null],
+ ['MVP Demo Slides','KT34302','assignment',9,'23:59',null],
+ ['Group Project Proposal','KK34102','assignment',12,'23:55',null],
+ ['Idea Validation Task','KT34302','assignment',-3,'23:59',3],
+ ['Gym session','','fitness',-3,'18:00',3],
+ ['Read 20 pages','','self',-2,'21:00',2],
+ ['Parallel Programming Quiz','KK34302','study',-6,'12:00',6],
+ ['Industry Research Notes','KT34302','assignment',-8,'23:59',8],
+ ['Cloud Lab 2 Report','KK34702','assignment',-10,'17:00',10],
+ ['Workout','','fitness',-12,'18:00',12],
+ ['Web Engineering Quiz','KK34703','study',-15,'10:00',15],
+ ['Short Essay 1','GB30403','assignment',-20,'23:59',20],
+ ['Revision session','','study',-27,'20:00',27]];
+function toggleSample(){
+ if(tasks.some(t=>t.sample))tasks=tasks.filter(t=>!t.sample);
+ else SAMPLE.forEach(([name,course,type,due,time,done],i)=>{
+  const d=new Date();d.setDate(d.getDate()+due);const x={id:'s'+i+Date.now(),sample:true,name,course,type,date:dkey(d),time};
+  if(done!=null){const c=new Date();c.setDate(c.getDate()-done);c.setHours(19,0,0,0);x.doneAt=c.getTime()}
+  tasks.push(x)});
+ save();lastMsg='';shown=5;render();updSample()}
+function updSample(){$('#smp').textContent=tasks.some(t=>t.sample)?'clear sample data':'try sample data'}
+$('#smp').onclick=toggleSample;
 // timer sound: three rising notes via Web Audio, scheduled ahead on the audio clock
 // so it still rings on time even when the browser throttles this tab in the background
 let ac=null,notes=[];
@@ -106,4 +137,4 @@ function filt(){const s=$('#flt'),ty=TYPES[filter];
  s.innerHTML=`<i class="dot" style="--c:${ty?ty[1]:'var(--sub)'}"></i><span>${ty?ty[0]:'All types'}</span><span style="margin-left:auto;color:var(--sub)">▾</span><div class="opts"><div data-k="all" style="--c:var(--sub)"><i class="dot"></i>All types</div>${Object.entries(TYPES).map(([k,v])=>`<div data-k="${k}" style="--c:${v[1]}"><i class="dot"></i>${v[0]}</div>`).join('')}</div>`}
 $('#flt').onclick=e=>{const o=e.target.closest('[data-k]');if(o){filter=o.dataset.k;shown=5;filt();$('#flt').classList.remove('open');render();return}$('#flt').classList.toggle('open')};
 document.addEventListener('click',e=>{if(!e.target.closest('#flt'))$('#flt').classList.remove('open')});
-tick();filt();render();
+tick();filt();render();updSample();
