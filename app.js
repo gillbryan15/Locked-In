@@ -57,8 +57,6 @@ function sel(){const s=$('#fs'),ty=TYPES[curType];
  s.style.setProperty('--c',ty[1]);s.innerHTML=`<i class="dot"></i><span>${ty[0]}</span><span style="margin-left:auto;color:var(--sub)">▾</span><div class="opts">${Object.entries(TYPES).map(([k,v])=>`<div data-k="${k}" style="--c:${v[1]}"><i class="dot"></i>${v[0]}</div>`).join('')}</div>`;
  s.onclick=e=>{const o=e.target.closest('[data-k]');if(o){curType=o.dataset.k;sel();return}s.classList.toggle('open')}}
 function close(){$('#ov').classList.remove('show')}
-$('#ov').addEventListener('mousedown',e=>{if(e.target===$('#ov'))close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 $('#add').onclick=()=>form();
 function wink(){const l=$('#logo');l.classList.remove('wink');void l.getBoundingClientRect();l.classList.add('wink')}
 // ICS import
